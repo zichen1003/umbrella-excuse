@@ -19,7 +19,13 @@ def write_entry(text):
             try:
                 with os.fdopen(fd, "w", encoding="utf-8", newline="") as handle:
                     handle.write(text)
-                os.replace(tmp_path, os.path.join(directory, "entry.txt"))
+                # mkstemp creates the file mode 0600 and os.replace keeps
+                # that mode, so make it world-readable (0644) before the
+                # atomic rename publishes it as entry.txt.
+                os.chmod(tmp_path, 0o644)
+                destination = os.path.join(directory, "entry.txt")
+                os.replace(tmp_path, destination)
+                os.chmod(destination, 0o644)
             except BaseException:
                 try:
                     os.unlink(tmp_path)
